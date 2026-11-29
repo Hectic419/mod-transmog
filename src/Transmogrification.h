@@ -280,6 +280,7 @@ public:
     bool HiddenTransmogIsFree;
     
     bool TrackUnusableItems;
+    bool IgnoreRandomBots;
     bool RetroActiveAppearances;
     bool ResetRetroActiveAppearances;
     bool ShowSetDisclaimer;
@@ -349,6 +350,8 @@ public:
     bool GetAllowHiddenTransmog() const;
     bool GetHiddenTransmogIsFree() const;
     bool GetTrackUnusableItems() const;
+    // True for the accounts of mod-playerbots' random and addclass bots (only when built with mod-playerbots).
+    bool IsIgnoredBotAccount(uint32 accountId) const;
     bool EnableRetroActiveAppearances() const;
     bool EnableResetRetroActiveAppearances() const;
     [[nodiscard]] bool IsEnabled() const;
