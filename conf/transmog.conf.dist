@@ -47,6 +47,12 @@
 #                     This allows these appearances to be used later if the configuration is changed.
 #        Default:     1
 #
+#    Transmogrification.IgnoreRandomBots
+#        Description: With mod-playerbots, random and addclass bots (the bot accounts) collect no appearances.
+#                     Alt and self bots (characters of a player's own account) collect as usual.
+#                     Has no effect when the server is built without mod-playerbots.
+#        Default:     1
+#
 #    Transmogrification.RetroActiveAppearances
 #        Description: Enables/Disables checking all completed quests for uncollected appearances.
 #                     Occurs only once per player.
@@ -91,6 +97,7 @@ Transmogrification.UseVendorInterface = 0
 Transmogrification.AllowHiddenTransmog = 1
 Transmogrification.HiddenTransmogIsFree = 1
 Transmogrification.TrackUnusableItems = 1
+Transmogrification.IgnoreRandomBots = 1
 Transmogrification.RetroActiveAppearances = 1
 Transmogrification.ResetRetroActiveAppearancesFlag = 0
 

@@ -6,6 +6,10 @@
 #include "WorldSession.h"
 #include "WorldSessionMgr.h"
 
+#ifdef MOD_PLAYERBOTS
+#include "PlayerbotAIConfig.h"
+#endif
+
 Transmogrification* Transmogrification::instance()
 {
     static Transmogrification instance;
@@ -492,6 +496,9 @@ void Transmogrification::AddToDatabase(Player* player, ItemTemplate const* itemT
     uint32 itemId = itemTemplate->ItemId;
     WorldSession* session = player->GetSession();
     uint32 accountId = session->GetAccountId();
+    // Random bots equip and loot all the time; their accounts collect nothing.
+    if (IsIgnoredBotAccount(accountId))
+        return;
     std::string itemName = itemTemplate->Name1;
 
     int locIndex = session->GetSessionDbLocaleIndex();
@@ -1225,6 +1232,7 @@ void Transmogrification::LoadConfig(bool reload)
     AllowHiddenTransmog = sConfigMgr->GetOption<bool>("Transmogrification.AllowHiddenTransmog", true);
     HiddenTransmogIsFree = sConfigMgr->GetOption<bool>("Transmogrification.HiddenTransmogIsFree", true);
     TrackUnusableItems = sConfigMgr->GetOption<bool>("Transmogrification.TrackUnusableItems", true);
+    IgnoreRandomBots = sConfigMgr->GetOption<bool>("Transmogrification.IgnoreRandomBots", true);
     RetroActiveAppearances = sConfigMgr->GetOption<bool>("Transmogrification.RetroActiveAppearances", true);
     ResetRetroActiveAppearances = sConfigMgr->GetOption<bool>("Transmogrification.ResetRetroActiveAppearancesFlag", false);
 
@@ -1419,6 +1427,18 @@ bool Transmogrification::GetAllowTradeable() const
 bool Transmogrification::GetTrackUnusableItems() const
 {
     return TrackUnusableItems;
+}
+
+bool Transmogrification::IsIgnoredBotAccount(uint32 accountId) const
+{
+#ifdef MOD_PLAYERBOTS
+    // Random and addclass bots are on mod-playerbots' own accounts (AiPlayerbot.RandomBotAccountPrefix). Alt and
+    // self bots are characters of the players' own accounts and collect as usual.
+    return IgnoreRandomBots && sPlayerbotAIConfig.IsInRandomAccountList(accountId);
+#else
+    (void)accountId;
+    return false;
+#endif
 }
 
 bool Transmogrification::EnableRetroActiveAppearances() const
