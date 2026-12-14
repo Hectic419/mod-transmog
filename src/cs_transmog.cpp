@@ -164,7 +164,7 @@ public:
         if (sTransmogrification->AddCollectedAppearance(accountId, itemId))
         {
             // Notify target of new item in appearance collection
-            if (target && !(target->GetPlayerSetting("mod-transmog", SETTING_HIDE_TRANSMOG).value) && !sTransmogrification->CanNeverTransmog(itemTemplate))
+            if (target && sTransmogrification->GetCollectionMessages() && !(target->GetPlayerSetting("mod-transmog", SETTING_HIDE_TRANSMOG).value) && !sTransmogrification->CanNeverTransmog(itemTemplate))
                 ChatHandler(target->GetSession()).PSendSysMessage(R"(|c{}|Hitem:{}:0:0:0:0:0:0:0:0|h[{}]|h|r has been added to your appearance collection.)", itemQuality.c_str(), itemId, itemName.c_str());
 
             // Feedback of successful command execution to GM
@@ -284,7 +284,7 @@ public:
         }
 
         // Notify target of new item in appearance collection
-        if (target && !(target->GetPlayerSetting("mod-transmog", SETTING_HIDE_TRANSMOG).value))
+        if (target && sTransmogrification->GetCollectionMessages() && !(target->GetPlayerSetting("mod-transmog", SETTING_HIDE_TRANSMOG).value))
             ChatHandler(target->GetSession()).PSendSysMessage("ItemSet |cffffffff|Hitemset:%d|h[{} {}]|h|r has been added to your appearance collection.", uint32(itemSetId), setName.c_str(), localeNames[locale]);
 
         return true;
