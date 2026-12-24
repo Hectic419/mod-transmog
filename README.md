@@ -1,11 +1,19 @@
-## ezCollectionsHelper support
+## Fork for Collections UI 3.3.5
 
-This fork is an up-to-date attempt at providing compatibility and support for [ezCollectionsHelper](https://github.com/kareemtan/ezCollectionsHelper/tree/main)
+This fork adds what the [Collections UI 3.3.5 server helper](https://github.com/Hectic419/Collections-UI-3.3.5-Server) needs. Use the `ezCollections-support` branch:
 
-`.transmog reload <character>` re-reads an online player's rows from `custom_transmogrification`
-and refreshes their visible items. `ezCollectionsHelper` (Eluna) runs it after writing an applied
-transmog to the database. Running `.transmog reload` with no argument still reloads the module
-config and collections as before.
+```sh
+git clone -b ezCollections-support https://github.com/Hectic419/mod-transmog.git
+```
+
+What differs from the original module:
+
+- **`.transmog reload <character>`** re-reads one online player's transmogs from the database and refreshes their visible items. The helper runs it after each transmog. Without a name it reloads the module's config and collections, as before.
+- **Excluded items:** items in the helper's `custom_ezCollectionsHelperExcludedAppearances` table (deprecated, test and NPC items) are never collected.
+- **`Transmogrification.IgnoreRandomBots`** (default 1): with mod-playerbots, random and addclass bots collect nothing.
+- **`Transmogrification.CollectionMessages`** (default 1): set it to 0 to hide the "added to your appearance collection" chat line, which the addon already prints.
+
+The helper's README lists the recommended settings. The rest of this page is the original module's README.
 
 # Transmog Module
 
