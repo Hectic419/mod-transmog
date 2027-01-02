@@ -1,9 +1,9 @@
 ## Fork for Collections UI 3.3.5
 
-This fork adds what the [Collections UI 3.3.5 server helper](https://github.com/Hectic419/Collections-UI-3.3.5-Server) needs. Use the `ezCollections-support` branch:
+This fork adds what the [Collections UI 3.3.5 server helper](https://github.com/Hectic419/Collections-UI-3.3.5-Server) needs, on the `master` branch:
 
 ```sh
-git clone -b ezCollections-support https://github.com/Hectic419/mod-transmog.git
+git clone https://github.com/Hectic419/mod-transmog.git
 ```
 
 What differs from the original module:
@@ -12,6 +12,7 @@ What differs from the original module:
 - **Excluded items:** items in the helper's `custom_ezCollectionsHelperExcludedAppearances` table (deprecated, test and NPC items) are never collected.
 - **`Transmogrification.IgnoreRandomBots`** (default 1): with mod-playerbots, random and addclass bots collect nothing.
 - **`Transmogrification.CollectionMessages`** (default 1): set it to 0 to hide the "added to your appearance collection" chat line, which the addon already prints.
+- **Selling to a vendor** (`Transmogrification.CollectOnVendorSell`, original module) does not soulbind excluded items or random bots' items, which are never collected.
 
 The helper's README lists the recommended settings. The rest of this page is the original module's README.
 
