@@ -508,7 +508,7 @@ void Transmogrification::AddToDatabase(Player* player, ItemTemplate const* itemT
     std::stringstream tempStream;
     tempStream << std::hex << ItemQualityColors[itemTemplate->Quality];
     std::string itemQuality = tempStream.str();
-    bool showChatMessage = !(player->GetPlayerSetting("mod-transmog", SETTING_HIDE_TRANSMOG).value) && !CanNeverTransmog(itemTemplate);
+    bool showChatMessage = GetCollectionMessages() && !(player->GetPlayerSetting("mod-transmog", SETTING_HIDE_TRANSMOG).value) && !CanNeverTransmog(itemTemplate);
     if (AddCollectedAppearance(accountId, itemId))
     {
         if (showChatMessage)
@@ -1134,6 +1134,7 @@ bool Transmogrification::IsAllowedQuality(uint32 quality, ObjectGuid const &play
 bool Transmogrification::CanNeverTransmog(ItemTemplate const* itemTemplate)
 {
     return (itemTemplate->InventoryType == INVTYPE_BAG ||
+        itemTemplate->InventoryType == INVTYPE_NECK ||
         itemTemplate->InventoryType == INVTYPE_RELIC ||
         itemTemplate->InventoryType == INVTYPE_FINGER ||
         itemTemplate->InventoryType == INVTYPE_TRINKET ||
@@ -1232,6 +1233,7 @@ void Transmogrification::LoadConfig(bool reload)
     AllowHiddenTransmog = sConfigMgr->GetOption<bool>("Transmogrification.AllowHiddenTransmog", true);
     HiddenTransmogIsFree = sConfigMgr->GetOption<bool>("Transmogrification.HiddenTransmogIsFree", true);
     TrackUnusableItems = sConfigMgr->GetOption<bool>("Transmogrification.TrackUnusableItems", true);
+    CollectionMessages = sConfigMgr->GetOption<bool>("Transmogrification.CollectionMessages", true);
     IgnoreRandomBots = sConfigMgr->GetOption<bool>("Transmogrification.IgnoreRandomBots", true);
     RetroActiveAppearances = sConfigMgr->GetOption<bool>("Transmogrification.RetroActiveAppearances", true);
     ResetRetroActiveAppearances = sConfigMgr->GetOption<bool>("Transmogrification.ResetRetroActiveAppearancesFlag", false);
@@ -1427,6 +1429,11 @@ bool Transmogrification::GetAllowTradeable() const
 bool Transmogrification::GetTrackUnusableItems() const
 {
     return TrackUnusableItems;
+}
+
+bool Transmogrification::GetCollectionMessages() const
+{
+    return CollectionMessages;
 }
 
 bool Transmogrification::IsIgnoredBotAccount(uint32 accountId) const

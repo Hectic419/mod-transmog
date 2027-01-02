@@ -280,6 +280,7 @@ public:
     bool HiddenTransmogIsFree;
     
     bool TrackUnusableItems;
+    bool CollectionMessages;
     bool IgnoreRandomBots;
     bool RetroActiveAppearances;
     bool ResetRetroActiveAppearances;
@@ -350,6 +351,8 @@ public:
     bool GetAllowHiddenTransmog() const;
     bool GetHiddenTransmogIsFree() const;
     bool GetTrackUnusableItems() const;
+    // False when the "added to your appearance collection" chat lines are turned off (ezCollections shows its own).
+    bool GetCollectionMessages() const;
     // True for the accounts of mod-playerbots' random and addclass bots (only when built with mod-playerbots).
     bool IsIgnoredBotAccount(uint32 accountId) const;
     bool EnableRetroActiveAppearances() const;

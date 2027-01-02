@@ -47,6 +47,12 @@
 #                     This allows these appearances to be used later if the configuration is changed.
 #        Default:     1
 #
+#    Transmogrification.CollectionMessages
+#        Description: Shows the "[Item] has been added to your appearance collection." chat line when an appearance
+#                     is collected (automatically or by ".transmog add"). Turn it off when the ezCollections addon is
+#                     used: it prints its own line. GM feedback for ".transmog add" on another player is still shown.
+#        Default:     1
+#
 #    Transmogrification.IgnoreRandomBots
 #        Description: With mod-playerbots, random and addclass bots (the bot accounts) collect no appearances.
 #                     Alt and self bots (characters of a player's own account) collect as usual.
@@ -97,6 +103,7 @@ Transmogrification.UseVendorInterface = 0
 Transmogrification.AllowHiddenTransmog = 1
 Transmogrification.HiddenTransmogIsFree = 1
 Transmogrification.TrackUnusableItems = 1
+Transmogrification.CollectionMessages = 1
 Transmogrification.IgnoreRandomBots = 1
 Transmogrification.RetroActiveAppearances = 1
 Transmogrification.ResetRetroActiveAppearancesFlag = 0
