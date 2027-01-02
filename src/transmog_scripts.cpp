@@ -735,6 +735,11 @@ private:
                 return;
 
             uint32 accountId = player->GetSession()->GetAccountId();
+
+            // ezCollections: these are never collected, so do not bind them either.
+            if (sT->IsIgnoredBotAccount(accountId) || sT->IsExcludedAppearance(itemTemplate->ItemId))
+                return;
+
             auto accountIt = sT->collectionCache.find(accountId);
 
             // Do not bind an item if its appearance is already collected.
