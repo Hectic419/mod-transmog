@@ -1,5 +1,7 @@
 #include "DatabaseEnv.h"
 #include "ItemTemplate.h"
+#include "ObjectMgr.h"
+#include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Tokenize.h"
 #include "Transmogrification.h"
@@ -1235,6 +1237,7 @@ void Transmogrification::LoadConfig(bool reload)
     TrackUnusableItems = sConfigMgr->GetOption<bool>("Transmogrification.TrackUnusableItems", true);
     CollectionMessages = sConfigMgr->GetOption<bool>("Transmogrification.CollectionMessages", true);
     IgnoreRandomBots = sConfigMgr->GetOption<bool>("Transmogrification.IgnoreRandomBots", true);
+    CollectOnVendorSell = sConfigMgr->GetOption<bool>("Transmogrification.CollectOnVendorSell", true);
     RetroActiveAppearances = sConfigMgr->GetOption<bool>("Transmogrification.RetroActiveAppearances", true);
     ResetRetroActiveAppearances = sConfigMgr->GetOption<bool>("Transmogrification.ResetRetroActiveAppearancesFlag", false);
 
@@ -1446,6 +1449,11 @@ bool Transmogrification::IsIgnoredBotAccount(uint32 accountId) const
     (void)accountId;
     return false;
 #endif
+}
+
+bool Transmogrification::GetCollectOnVendorSell() const
+{
+    return CollectOnVendorSell;
 }
 
 bool Transmogrification::EnableRetroActiveAppearances() const

@@ -282,6 +282,7 @@ public:
     bool TrackUnusableItems;
     bool CollectionMessages;
     bool IgnoreRandomBots;
+    bool CollectOnVendorSell;
     bool RetroActiveAppearances;
     bool ResetRetroActiveAppearances;
     bool ShowSetDisclaimer;
@@ -355,6 +356,7 @@ public:
     bool GetCollectionMessages() const;
     // True for the accounts of mod-playerbots' random and addclass bots (only when built with mod-playerbots).
     bool IsIgnoredBotAccount(uint32 accountId) const;
+    bool GetCollectOnVendorSell() const;
     bool EnableRetroActiveAppearances() const;
     bool EnableResetRetroActiveAppearances() const;
     [[nodiscard]] bool IsEnabled() const;

@@ -59,6 +59,12 @@
 #                     Has no effect when the server is built without mod-playerbots.
 #        Default:     1
 #
+#    Transmogrification.CollectOnVendorSell
+#        Description: Enables/Disables collecting the appearance of an uncollected item when it is sold to a vendor.
+#                     If enabled, the sold item is soulbound so it cannot be bought back and traded to unlock it again.
+#                     If disabled, selling an item neither collects its appearance nor binds it.
+#        Default:     1
+#
 #    Transmogrification.RetroActiveAppearances
 #        Description: Enables/Disables checking all completed quests for uncollected appearances.
 #                     Occurs only once per player.
@@ -105,6 +111,7 @@ Transmogrification.HiddenTransmogIsFree = 1
 Transmogrification.TrackUnusableItems = 1
 Transmogrification.CollectionMessages = 1
 Transmogrification.IgnoreRandomBots = 1
+Transmogrification.CollectOnVendorSell = 1
 Transmogrification.RetroActiveAppearances = 1
 Transmogrification.ResetRetroActiveAppearancesFlag = 0
 
