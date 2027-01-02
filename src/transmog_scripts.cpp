@@ -20,9 +20,11 @@ Cant transmogrify rediculus items // Foereaper: would be fun to stab people with
 -- Cant think of any good way to handle this easily, could rip flagged items from cata DB
 */
 #include "Transmogrification.h"
+#include "Bag.h"
 #include "Chat.h"
 #include "ScriptedCreature.h"
 #include "ItemTemplate.h"
+#include "ObjectMgr.h"
 #include "DatabaseEnv.h"
 #include "WorldPacket.h"
 #include "Opcodes.h"
@@ -123,7 +125,19 @@ std::vector<Item*> GetValidTransmogs (Player* player, Item* target, bool hasSear
     return allowedItems;
 }
 
-void PerformTransmogrification (Player* player, uint32 itemEntry, uint32 cost)
+// Raid boss whisper shows center screen with a warning sound and also lands in chat.
+void SendSetDisclaimer(Player* player, Creature* transmogrifier)
+{
+    WorldSession* session = player->GetSession();
+    std::string const& text = Tstr(session, LANG_TRANSMOG_SET_DISCLAIMER);
+
+    if (transmogrifier)
+        transmogrifier->Whisper(text, LANG_UNIVERSAL, player, true);
+    else
+        ChatHandler(session).PSendSysMessage("{}", text);
+}
+
+void PerformTransmogrification (Player* player, uint32 itemEntry, uint32 cost, Creature* transmogrifier)
 {
     uint8 slot = sT->selectionCache[player->GetGUID()];
     WorldSession* session = player->GetSession();
@@ -143,7 +157,7 @@ void PerformTransmogrification (Player* player, uint32 itemEntry, uint32 cost)
             if (Item* destItem = player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot))
             {
                 if (destItem->GetTemplate()->ItemSet)
-                    ChatHandler(session).PSendSysMessage("{}", Tstr(session, LANG_TRANSMOG_SET_DISCLAIMER));
+                    SendSetDisclaimer(player, transmogrifier);
             }
         }
     }
@@ -398,7 +412,7 @@ public:
                     OnGossipHello(player, creature);
                     return true;
                 }
-                PerformTransmogrification(player, action, sender);
+                PerformTransmogrification(player, action, sender, creature);
                 CloseGossipMenuFor(player); // Wait for SetMoney to get fixed, issue #10053
             } break;
         }
@@ -539,20 +553,26 @@ public:
                 {
                     startValue--;
                 }
-                if (sT->GetAllowHiddenTransmog())
+            }
+
+            // Hiding needs no source item, so it is offered even when there are no appearances
+            if (sT->GetAllowHiddenTransmog())
+            {
+                // Offset the start and end values to make space for invisible item entry
+                endValue--;
+                if (pageNumber != 0)
+                    startValue--;
+                else
                 {
-                    // Offset the start and end values to make space for invisible item entry
-                    endValue--;
-                    if (pageNumber != 0)
-                    {
-                        startValue--;
-                    }
-                    else
-                    {
-                        // Add invisible item entry
-                        AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG, "|TInterface/ICONS/inv_misc_enggizmos_27:30:30:-18:0|t" + Tstr(session, LANG_TRANSMOG_HIDESLOT), slot, UINT_MAX, Tstr(session, LANG_TRANSMOG_CONFIRM_HIDE_ITEM) + lineEnd, 0, false);
-                    }
+                    // Add invisible item entry
+                    AddGossipItemFor(player, GOSSIP_ICON_MONEY_BAG,
+                        "|TInterface/ICONS/inv_misc_enggizmos_27:30:30:-18:0|t" + Tstr(session, LANG_TRANSMOG_HIDESLOT),
+                        slot, UINT_MAX, Tstr(session, LANG_TRANSMOG_CONFIRM_HIDE_ITEM) + lineEnd, 0, false);
                 }
+            }
+
+            if (!allowedItems.empty())
+            {
                 for (uint32 i = startValue; i <= endValue; i++)
                 {
                     if (allowedItems.empty() || i > allowedItems.size() - 1)
@@ -690,13 +710,64 @@ public:
 class PS_Transmogrification : public PlayerScript
 {
 private:
-    void AddToDatabase(Player* player, Item* item)
+    // Prevent collecting vendor purchases before core sets the refundable flag.
+    static inline thread_local ObjectGuid _purchasingPlayer;
+
+    void AddToDatabase(Player* player, Item* item, bool fromVendorSell = false)
     {
-        if (item->HasFlag(ITEM_FIELD_FLAGS, ITEM_FIELD_FLAG_BOP_TRADEABLE) && !sTransmogrification->GetAllowTradeable())
+        if (!item)
             return;
+
+        ItemTemplate const* itemTemplate = item->GetTemplate();
+        if (!itemTemplate)
+            return;
+
         if (item->HasFlag(ITEM_FIELD_FLAGS, ITEM_FIELD_FLAG_REFUNDABLE))
             return;
-        ItemTemplate const* itemTemplate = item->GetTemplate();
+
+        if (fromVendorSell)
+        {
+            // Only claim eligible armor and weapon appearances.
+            if (itemTemplate->Class != ITEM_CLASS_ARMOR && itemTemplate->Class != ITEM_CLASS_WEAPON)
+                return;
+
+            if (!sT->GetTrackUnusableItems() && !sT->SuitableForTransmogrification(player, itemTemplate))
+                return;
+
+            uint32 accountId = player->GetSession()->GetAccountId();
+            auto accountIt = sT->collectionCache.find(accountId);
+
+            // Do not bind an item if its appearance is already collected.
+            if (accountIt != sT->collectionCache.end() && accountIt->second.contains(itemTemplate->ItemId))
+                return;
+
+            // Claim the appearance by binding the physical item.
+            // Prevents selling, buying back and trading it to another account.
+            item->SetOwnerGUID(player->GetGUID());
+            item->SetNotRefundable(player);
+
+            if (!sT->GetAllowTradeable())
+                item->ClearSoulboundTradeable(player);
+
+            item->SetBinding(true);
+            item->SetState(ITEM_CHANGED, player);
+        }
+        else
+        {
+            if (item->HasFlag(ITEM_FIELD_FLAGS, ITEM_FIELD_FLAG_BOP_TRADEABLE) && !sT->GetAllowTradeable())
+                return;
+
+            if (!item->IsSoulBound())
+            {
+                ItemBondingType bonding = static_cast<ItemBondingType>(itemTemplate->Bonding);
+
+                // BoE/BwU items must be equipped, used or vendor-claimed.
+                if (bonding == ItemBondingType::BIND_WHEN_EQUIPPED ||
+                    bonding == ItemBondingType::BIND_WHEN_USE)
+                    return;
+            }
+        }
+
         AddToDatabase(player, itemTemplate);
     }
 
@@ -774,52 +845,75 @@ private:
 public:
     PS_Transmogrification() : PlayerScript("Player_Transmogrify", {
         PLAYERHOOK_ON_EQUIP,
-        PLAYERHOOK_ON_LOOT_ITEM,
+        PLAYERHOOK_ON_STORE_NEW_ITEM,
         PLAYERHOOK_ON_CREATE_ITEM,
+        PLAYERHOOK_ON_BEFORE_STORE_OR_EQUIP_NEW_ITEM,
         PLAYERHOOK_ON_AFTER_STORE_OR_EQUIP_NEW_ITEM,
         PLAYERHOOK_ON_PLAYER_COMPLETE_QUEST,
         PLAYERHOOK_ON_AFTER_SET_VISIBLE_ITEM_SLOT,
         PLAYERHOOK_ON_AFTER_MOVE_ITEM_FROM_INVENTORY,
         PLAYERHOOK_ON_LOGIN,
         PLAYERHOOK_ON_LOGOUT,
-        PLAYERHOOK_ON_BEFORE_BUY_ITEM_FROM_VENDOR
+        PLAYERHOOK_ON_BEFORE_BUY_ITEM_FROM_VENDOR,
+        PLAYERHOOK_CAN_SELL_ITEM
     }) { }
 
     void OnPlayerEquip(Player* player, Item* it, uint8 /*bag*/, uint8 /*slot*/, bool /*update*/) override
     {
-        if (!sT->GetUseCollectionSystem())
+        if (!sT->GetUseCollectionSystem() || !it || player->GetGUID() == _purchasingPlayer)
             return;
+
         AddToDatabase(player, it);
     }
 
-    void OnPlayerLootItem(Player* player, Item* item, uint32 /*count*/, ObjectGuid /*lootguid*/) override
+    void OnPlayerStoreNewItem(Player* player, Item* item, uint32 /*count*/) override
     {
-        if (!sT->GetUseCollectionSystem() || !item || typeid(*item) != typeid(Item))
+        if (!sT->GetUseCollectionSystem() || !item || player->GetGUID() == _purchasingPlayer)
             return;
-        if (item->GetTemplate()->Bonding == ItemBondingType::BIND_WHEN_PICKED_UP || item->IsSoulBound())
-        {
-            AddToDatabase(player, item);
-        }
+
+        AddToDatabase(player, item);
     }
 
     void OnPlayerCreateItem(Player* player, Item* item, uint32 /*count*/) override
     {
-        if (!sT->GetUseCollectionSystem())
+        if (!sT->GetUseCollectionSystem() || !item || player->GetGUID() == _purchasingPlayer)
             return;
-        if (item->GetTemplate()->Bonding == ItemBondingType::BIND_WHEN_PICKED_UP || item->IsSoulBound())
-        {
-            AddToDatabase(player, item);
-        }
+
+        AddToDatabase(player, item);
+    }
+
+    void OnPlayerBeforeStoreOrEquipNewItem(Player* player, uint32 /*vendorslot*/, uint32& /*item*/, uint8 /*count*/, uint8 /*bag*/, uint8 /*slot*/, ItemTemplate const* /*pProto*/, Creature* /*pVendor*/, VendorItem const* /*crItem*/, bool /*bStore*/) override
+    {
+        _purchasingPlayer = player->GetGUID();
     }
 
     void OnPlayerAfterStoreOrEquipNewItem(Player* player, uint32 /*vendorslot*/, Item* item, uint8 /*count*/, uint8 /*bag*/, uint8 /*slot*/, ItemTemplate const* /*pProto*/, Creature* /*pVendor*/, VendorItem const* /*crItem*/, bool /*bStore*/) override
     {
-        if (!sT->GetUseCollectionSystem())
+        _purchasingPlayer.Clear();
+
+        if (!sT->GetUseCollectionSystem() || !item)
             return;
-        if (item->GetTemplate()->Bonding == ItemBondingType::BIND_WHEN_PICKED_UP || item->IsSoulBound())
-        {
-            AddToDatabase(player, item);
-        }
+
+        AddToDatabase(player, item);
+    }
+
+    bool OnPlayerCanSellItem(Player* player, Item* item, Creature* /*creature*/) override
+    {
+        if (!sT->GetUseCollectionSystem() || !sT->GetCollectOnVendorSell() || !item)
+            return true;
+
+        ItemTemplate const* itemTemplate = item->GetTemplate();
+        if (!itemTemplate || itemTemplate->SellPrice == 0)
+            return true;
+
+        // Avoid claiming items that fail common core sale requirements.
+        if (item->GetOwnerGUID() != player->GetGUID() || item->IsNotEmptyBag() ||
+            player->GetLootGUID() == item->GetGUID())
+            return true;
+
+        AddToDatabase(player, item, true);
+
+        return true;
     }
 
     void OnPlayerCompleteQuest(Player* player, Quest const* quest) override
@@ -925,7 +1019,7 @@ public:
 
         if (itemEntry == CUSTOM_HIDE_ITEM_VENDOR_ID || itemEntry == FALLBACK_HIDE_ITEM_VENDOR_ID)
         {
-            PerformTransmogrification(player, UINT_MAX, 0);
+            PerformTransmogrification(player, UINT_MAX, 0, vendor);
         }
         else if (itemEntry == CUSTOM_REMOVE_TMOG_VENDOR_ID || itemEntry == FALLBACK_REMOVE_TMOG_VENDOR_ID)
         {
@@ -933,7 +1027,7 @@ public:
         }
         else
         {
-            PerformTransmogrification(player, itemEntry, 0);
+            PerformTransmogrification(player, itemEntry, 0, vendor);
         }
         npc_transmogrifier::ShowTransmogItemsInFakeVendor(player, vendor, slot); //Refresh menu
         itemEntry = 0; //Prevents the handler from proceeding to core vendor handling
